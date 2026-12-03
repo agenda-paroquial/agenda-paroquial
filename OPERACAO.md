@@ -15,7 +15,9 @@ contêm fixtures exclusivas para demonstração local.
 O processo Go recebe `ENVIRONMENT=production`, `APP_URL`,
 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `DATABASE_URL`. A conexão
 PostgreSQL de produção deve usar TLS com verificação do servidor e um usuário
-dedicado, com privilégios separados de operações de migração. Para o pooler
+dedicado, com privilégios separados de operações de migração. Configure
+`SUPABASE_DB_CA` com o PEM do certificado raiz oficial do projeto, obtido na
+seção SSL Configuration do Supabase, mantendo `sslmode=verify-full`. Para o pooler
 transacional, configure `default_query_exec_mode=exec` na conexão do pgx.
 A API de imagens usa a chave publicável e a sessão do administrador para acessar
 o bucket privado `agenda-images`. As políticas conferem o vínculo, o perfil ativo

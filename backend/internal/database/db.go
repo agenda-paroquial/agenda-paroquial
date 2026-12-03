@@ -2,16 +2,19 @@ package database
 
 import (
 	"context"
+	"crypto/x509"
 	"database/sql"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 type DB struct {
@@ -20,10 +23,31 @@ type DB struct {
 
 // Connect establishes connection to PostgreSQL with pool settings
 func Connect(databaseURL string, migrate bool) (*DB, error) {
-	db, err := sql.Open("pgx", databaseURL)
-	if err != nil {
-		return nil, fmt.Errorf("erro ao abrir conexao com postgres: %w", err)
+	production := os.Getenv("ENVIRONMENT") == "production" && !migrate
+	if production {
+		dsn, err := url.Parse(databaseURL)
+		if err != nil || (dsn.Scheme != "postgresql" && dsn.Scheme != "postgres") || dsn.Query().Get("sslmode") != "verify-full" {
+			return nil, fmt.Errorf("PostgreSQL em produção exige sslmode=verify-full")
+		}
 	}
+	cfg, err := pgx.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("configuração do PostgreSQL inválida")
+	}
+	if pem := os.Getenv("SUPABASE_DB_CA"); production && pem != "" {
+		roots := x509.NewCertPool()
+		if cfg.TLSConfig == nil || cfg.TLSConfig.InsecureSkipVerify || !roots.AppendCertsFromPEM([]byte(pem)) {
+			return nil, fmt.Errorf("certificado raiz do PostgreSQL inválido")
+		}
+		cfg.TLSConfig.RootCAs = roots
+		for _, fallback := range cfg.Fallbacks {
+			if fallback.TLSConfig == nil || fallback.TLSConfig.InsecureSkipVerify {
+				return nil, fmt.Errorf("fallback do PostgreSQL exige verificação TLS")
+			}
+			fallback.TLSConfig.RootCAs = roots
+		}
+	}
+	db := stdlib.OpenDB(*cfg)
 
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(5)
