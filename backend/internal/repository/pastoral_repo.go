@@ -189,32 +189,63 @@ func (r *PastoralRepository) UpdatePastoral(ctx context.Context, p *models.Pasto
 	return tx.Commit()
 }
 
+// HasPastoralAssignment checks the active assignment associated with the user's role.
+func (r *PastoralRepository) HasPastoralAssignment(ctx context.Context, pastoralID, personID uuid.UUID, role string) (bool, error) {
+	var allowed bool
+	err := r.db.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM pastorals WHERE id = $1 AND status = 'active'
+			AND (($3 = 'coordinator' AND coordinator_person_id = $2)
+				OR ($3 = 'substitute' AND substitute_person_id = $2))
+		)`, pastoralID, personID, role).Scan(&allowed)
+	return allowed, err
+}
+
 // AddMember adds or reactivates a person in the pastoral
-func (r *PastoralRepository) AddMember(ctx context.Context, pastoralID, personID uuid.UUID, role, notes string) error {
+func (r *PastoralRepository) AddMember(ctx context.Context, pastoralID, personID uuid.UUID, role, notes string, actor *uuid.UUID, actorRole string) error {
 	query := `
 		INSERT INTO pastoral_members (
 			id, pastoral_id, person_id, role, joined_at, status, notes, created_at, updated_at
-		) VALUES (
-			uuid_generate_v4(), $1, $2, $3, CURRENT_TIMESTAMP, 'active', $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+		)
+		SELECT uuid_generate_v4(), $1, $2, $3, CURRENT_TIMESTAMP, 'active', $4,
+		       CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+		WHERE $5::uuid IS NULL OR EXISTS (
+			SELECT 1 FROM pastorals WHERE id = $1 AND status = 'active'
+			AND (($6 = 'coordinator' AND coordinator_person_id = $5)
+				OR ($6 = 'substitute' AND substitute_person_id = $5))
+			FOR SHARE
 		)
 	`
-	_, err := r.db.ExecContext(ctx, query, pastoralID, personID, role, notes)
+	result, err := r.db.ExecContext(ctx, query, pastoralID, personID, role, notes, actor, actorRole)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err == nil && count == 0 {
+		return sql.ErrNoRows
+	}
 	return err
 }
 
 // RemoveMember marks a member as inactive and records left_at
-func (r *PastoralRepository) RemoveMember(ctx context.Context, pastoralID, personID uuid.UUID) error {
+func (r *PastoralRepository) RemoveMember(ctx context.Context, pastoralID, personID uuid.UUID, actor *uuid.UUID, actorRole string) error {
 	query := `
 		UPDATE pastoral_members
 		SET status = 'inactive', left_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
 		WHERE pastoral_id = $1 AND person_id = $2 AND status = 'active'
+		AND ($3::uuid IS NULL OR (role = 'member' AND EXISTS (
+			SELECT 1 FROM pastorals WHERE id = $1 AND status = 'active'
+			AND (($4 = 'coordinator' AND coordinator_person_id = $3)
+				OR ($4 = 'substitute' AND substitute_person_id = $3))
+			FOR SHARE
+		)))
 	`
-	_, err := r.db.ExecContext(ctx, query, pastoralID, personID)
+	_, err := r.db.ExecContext(ctx, query, pastoralID, personID, actor, actorRole)
 	return err
 }
 
 // ListMembers returns all current and past members of a pastoral
-func (r *PastoralRepository) ListMembers(ctx context.Context, pastoralID uuid.UUID) ([]models.PastoralMember, error) {
+func (r *PastoralRepository) ListMembers(ctx context.Context, pastoralID uuid.UUID, actor *uuid.UUID, actorRole string) ([]models.PastoralMember, error) {
 	query := `
 		SELECT pm.id, pm.pastoral_id, pm.person_id, p.full_name as person_name,
 		       pm.role, pm.joined_at, pm.left_at, pm.status, COALESCE(pm.notes, ''),
@@ -222,9 +253,14 @@ func (r *PastoralRepository) ListMembers(ctx context.Context, pastoralID uuid.UU
 		FROM pastoral_members pm
 		JOIN people p ON p.id = pm.person_id
 		WHERE pm.pastoral_id = $1
+		AND ($2::uuid IS NULL OR EXISTS (
+			SELECT 1 FROM pastorals WHERE id = $1 AND status = 'active'
+			AND (($3 = 'coordinator' AND coordinator_person_id = $2)
+				OR ($3 = 'substitute' AND substitute_person_id = $2))
+		))
 		ORDER BY pm.status ASC, pm.joined_at DESC
 	`
-	rows, err := r.db.QueryContext(ctx, query, pastoralID)
+	rows, err := r.db.QueryContext(ctx, query, pastoralID, actor, actorRole)
 	if err != nil {
 		return nil, err
 	}

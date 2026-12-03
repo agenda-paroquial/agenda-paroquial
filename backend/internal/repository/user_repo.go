@@ -182,3 +182,9 @@ func (r *UserRepository) GetUserBySupabaseID(ctx context.Context, id uuid.UUID) 
 	}
 	return r.GetUserByID(ctx, localID)
 }
+
+func (r *UserRepository) IsSupabaseSessionLive(ctx context.Context, sessionID, identityID uuid.UUID) (bool, error) {
+	var live bool
+	err := r.db.QueryRowContext(ctx, "SELECT agenda_private.session_is_live($1, $2)", sessionID, identityID).Scan(&live)
+	return live, err
+}

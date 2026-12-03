@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -63,7 +64,7 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	filePath, mimeType, size, err := h.uploadService.SaveFile(c.Request.Context(), fileHeader)
+	filePath, mimeType, size, err := h.uploadService.SaveFile(c.Request.Context(), fileHeader, c.GetHeader("Authorization"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Falha na validação do arquivo: " + err.Error()})
 		return
@@ -83,7 +84,7 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.imageRepo.AddImage(ctx, &img); err != nil {
-		_ = h.uploadService.Delete(ctx, filePath)
+		_ = h.uploadService.Delete(ctx, filePath, c.GetHeader("Authorization"))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao salvar metadados da imagem"})
 		return
 	}
@@ -168,7 +169,10 @@ func (h *ImageHandler) DeleteImage(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
-	filePath, err := h.imageRepo.DeleteImage(ctx, imageID, h.uploadService.Delete)
+	authorization := c.GetHeader("Authorization")
+	filePath, err := h.imageRepo.DeleteImage(ctx, imageID, func(ctx context.Context, path string) error {
+		return h.uploadService.Delete(ctx, path, authorization)
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao excluir imagem"})
 		return
@@ -215,7 +219,7 @@ func (h *ImageHandler) GetImageFile(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	file, err := h.uploadService.Open(ctx, path)
+	file, err := h.uploadService.Open(ctx, path, c.GetHeader("Authorization"))
 	if err != nil {
 		c.Status(http.StatusNotFound)
 		return

@@ -47,7 +47,10 @@ func CORSMiddleware(allowedOrigin string) gin.HandlerFunc {
 func RequestLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
-		path := c.Request.URL.Path
+		path := c.FullPath()
+		if path == "" {
+			path = "rota não encontrada"
+		}
 
 		c.Next()
 
@@ -66,6 +69,10 @@ func RequestLogger() gin.HandlerFunc {
 type UserLookup interface {
 	GetUserByID(context.Context, uuid.UUID) (*models.User, error)
 	GetUserBySupabaseID(context.Context, uuid.UUID) (*models.User, error)
+}
+
+type supabaseSessionLookup interface {
+	IsSupabaseSessionLive(context.Context, uuid.UUID, uuid.UUID) (bool, error)
 }
 
 func RequireAuth(tokenService *auth.TokenService, supabase *auth.SupabaseAuth, users UserLookup) gin.HandlerFunc {
@@ -90,6 +97,20 @@ func RequireAuth(tokenService *auth.TokenService, supabase *auth.SupabaseAuth, u
 		if supabase != nil {
 			identity, verifyErr := supabase.Verify(c.Request.Context(), parts[1])
 			if verifyErr == nil {
+				sessions, ok := users.(supabaseSessionLookup)
+				if !ok {
+					c.AbortWithStatus(http.StatusServiceUnavailable)
+					return
+				}
+				live, sessionErr := sessions.IsSupabaseSessionLive(c.Request.Context(), identity.SessionID, identity.ID)
+				if sessionErr != nil {
+					c.AbortWithStatus(http.StatusServiceUnavailable)
+					return
+				}
+				if !live {
+					c.AbortWithStatus(http.StatusUnauthorized)
+					return
+				}
 				user, err = users.GetUserBySupabaseID(c.Request.Context(), identity.ID)
 				if user != nil && !strings.EqualFold(user.Email, identity.Email) {
 					user = nil

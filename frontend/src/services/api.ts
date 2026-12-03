@@ -44,12 +44,14 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     throw new Error(errorMsg);
   }
 
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204 || response.status === 202) return undefined as T;
   return response.json();
 }
 
 export const api = {
   // Auth
+  recoverPassword: (email: string) => request<void>("/auth/recuperar-senha", { method: "POST", body: JSON.stringify({ email }) }),
+  setPassword: (type: string, tokenHash: string, password: string) => request<void>("/auth/definir-senha", { method: "POST", body: JSON.stringify({ type, token_hash: tokenHash, password }) }),
   loginPassword: (email: string, password: string) =>
     request<{ token: string; user: User }>('/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password }),

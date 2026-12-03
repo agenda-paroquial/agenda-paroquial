@@ -138,3 +138,59 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	}
 	c.Status(http.StatusNoContent)
 }
+
+// RequestPasswordRecovery responds uniformly for unknown and inactive identities.
+func (h *AuthHandler) RequestPasswordRecovery(c *gin.Context) {
+	if h.supabase == nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	var req struct {
+		Email string `json:"email" binding:"required,email,max=150"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	// Supabase handles issuance throttling and returns the same response for unknown addresses.
+	_ = h.supabase.SendRecovery(c.Request.Context(), strings.TrimSpace(req.Email))
+	c.Status(http.StatusAccepted)
+}
+
+func (h *AuthHandler) SetPassword(c *gin.Context) {
+	if h.supabase == nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	var req struct {
+		Kind     string `json:"type" binding:"required,oneof=invite recovery"`
+		Hash     string `json:"token_hash" binding:"required,min=20,max=256,alphanum"`
+		Password string `json:"password" binding:"required,min=12,max=72"`
+	}
+	if c.ShouldBindJSON(&req) != nil || len(req.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Link ou senha inválidos"})
+		return
+	}
+	ctx := c.Request.Context()
+	token, err := h.supabase.VerifyPasswordLink(ctx, req.Kind, req.Hash)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Link inválido ou expirado"})
+		return
+	}
+	defer h.supabase.SignOut(ctx, token)
+	identity, err := h.supabase.Verify(ctx, token)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Link inválido ou expirado"})
+		return
+	}
+	user, err := h.userRepo.GetUserBySupabaseID(ctx, identity.ID)
+	if err != nil || user == nil || user.Status != "active" || !strings.EqualFold(user.Email, identity.Email) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Link inválido ou expirado"})
+		return
+	}
+	if err := h.supabase.SetPassword(ctx, token, req.Password); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Não foi possível definir a senha. Solicite um novo link."})
+		return
+	}
+	c.Status(http.StatusNoContent)
+}

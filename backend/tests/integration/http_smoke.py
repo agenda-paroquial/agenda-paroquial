@@ -51,6 +51,18 @@ def main():
         assert get("/auth/me", token=token)["role"] == role
         get("/dashboard/metrics", 200 if role == "admin" else 403, token=token)
 
+    pastorals = {entry["name"]: entry["id"] for entry in get("/public/pastorals")}
+    own = f'/pastorals/{pastorals["Pastoral Familiar"]}/members'
+    other = f'/pastorals/{pastorals["Pastoral da Juventude"]}/members'
+    for role in ("coordinator", "substitute"):
+        token = tokens[role]
+        assert get(own, token=token)
+        get(other, 403, token)
+        request("POST", API + other, {403}, {"role": "member"}, token)
+        request("POST", API + own, {403}, {"role": "coordinator"}, token)
+        request("DELETE", API + other + "/00000000-0000-4000-8000-000000000001", {403}, token=token)
+    get(own, 403, tokens["common_user"])
+
     token = tokens["admin"]
     space = next(space for space in get("/public/spaces") if space["allows_reservation"])
     reservation = {

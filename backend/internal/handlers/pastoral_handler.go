@@ -131,6 +131,27 @@ func (h *PastoralHandler) UpdatePastoral(c *gin.Context) {
 	c.JSON(http.StatusOK, p)
 }
 
+func (h *PastoralHandler) membershipScope(c *gin.Context, pastoralID uuid.UUID) (*uuid.UUID, bool) {
+	claims := c.MustGet(middleware.ContextClaimsKey).(*auth.Claims)
+	if claims.Role == models.RoleAdmin {
+		return nil, true
+	}
+	if claims.PersonID == nil {
+		c.Status(http.StatusForbidden)
+		return nil, false
+	}
+	allowed, err := h.pastoralRepo.HasPastoralAssignment(c.Request.Context(), pastoralID, *claims.PersonID, claims.Role)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return nil, false
+	}
+	if !allowed {
+		c.Status(http.StatusForbidden)
+		return nil, false
+	}
+	return claims.PersonID, true
+}
+
 // AddMember registers person participation in pastoral
 func (h *PastoralHandler) AddMember(c *gin.Context) {
 	claims := c.MustGet(middleware.ContextClaimsKey).(*auth.Claims)
@@ -150,12 +171,20 @@ func (h *PastoralHandler) AddMember(c *gin.Context) {
 		return
 	}
 
+	actor, allowed := h.membershipScope(c, pastoralID)
+	if !allowed {
+		return
+	}
 	if req.Role == "" {
 		req.Role = "member"
 	}
 
+	if actor != nil && req.Role != "member" {
+		c.Status(http.StatusForbidden)
+		return
+	}
 	ctx := c.Request.Context()
-	if err := h.pastoralRepo.AddMember(ctx, pastoralID, req.PersonID, req.Role, req.Notes); err != nil {
+	if err := h.pastoralRepo.AddMember(ctx, pastoralID, req.PersonID, req.Role, req.Notes, actor, claims.Role); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao vincular membro"})
 		return
 	}
@@ -188,8 +217,12 @@ func (h *PastoralHandler) RemoveMember(c *gin.Context) {
 		return
 	}
 
+	actor, allowed := h.membershipScope(c, pastoralID)
+	if !allowed {
+		return
+	}
 	ctx := c.Request.Context()
-	if err := h.pastoralRepo.RemoveMember(ctx, pastoralID, personID); err != nil {
+	if err := h.pastoralRepo.RemoveMember(ctx, pastoralID, personID, actor, claims.Role); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao registrar saída de participante"})
 		return
 	}
@@ -215,7 +248,12 @@ func (h *PastoralHandler) ListMembers(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ID de pastoral inválido"})
 		return
 	}
-	members, err := h.pastoralRepo.ListMembers(c.Request.Context(), pastoralID)
+	actor, allowed := h.membershipScope(c, pastoralID)
+	if !allowed {
+		return
+	}
+	claims := c.MustGet(middleware.ContextClaimsKey).(*auth.Claims)
+	members, err := h.pastoralRepo.ListMembers(c.Request.Context(), pastoralID, actor, claims.Role)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return

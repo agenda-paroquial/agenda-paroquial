@@ -20,20 +20,20 @@ const MaxSize = 4 << 20
 type UploadService struct {
 	directory string
 	endpoint  string
-	key       string
+	publicKey string
 	client    *http.Client
 }
 
-func NewUploadService(directory, supabaseURL, key string) *UploadService {
+func NewUploadService(directory, supabaseURL, publicKey string) *UploadService {
 	return &UploadService{
 		directory: directory,
 		endpoint:  strings.TrimRight(supabaseURL, "/"),
-		key:       key,
+		publicKey: publicKey,
 		client:    &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 	}
 }
 
-func (s *UploadService) SaveFile(ctx context.Context, header *multipart.FileHeader) (string, string, int64, error) {
+func (s *UploadService) SaveFile(ctx context.Context, header *multipart.FileHeader, authorization string) (string, string, int64, error) {
 	if header.Size <= 0 || header.Size > MaxSize {
 		return "", "", 0, errors.New("imagem deve ter até 4 MB")
 	}
@@ -59,7 +59,7 @@ func (s *UploadService) SaveFile(ctx context.Context, header *multipart.FileHead
 		}
 	} else {
 		var body io.ReadCloser
-		body, err = s.request(ctx, http.MethodPost, "/object/agenda-images/"+name, mimeType, bytes.NewReader(data))
+		body, err = s.request(ctx, http.MethodPost, "/object/agenda-images/"+name, mimeType, bytes.NewReader(data), authorization)
 		if err == nil {
 			body.Close()
 		}
@@ -70,17 +70,17 @@ func (s *UploadService) SaveFile(ctx context.Context, header *multipart.FileHead
 	return name, mimeType, int64(len(data)), nil
 }
 
-func (s *UploadService) Open(ctx context.Context, name string) (io.ReadCloser, error) {
+func (s *UploadService) Open(ctx context.Context, name, authorization string) (io.ReadCloser, error) {
 	if _, err := uuid.Parse(name); err != nil {
 		return nil, err
 	}
 	if s.endpoint == "" {
 		return os.Open(filepath.Join(s.directory, name))
 	}
-	return s.request(ctx, http.MethodGet, "/object/authenticated/agenda-images/"+name, "", nil)
+	return s.request(ctx, http.MethodGet, "/object/authenticated/agenda-images/"+name, "", nil, authorization)
 }
 
-func (s *UploadService) Delete(ctx context.Context, name string) error {
+func (s *UploadService) Delete(ctx context.Context, name, authorization string) error {
 	if _, err := uuid.Parse(name); err != nil {
 		return err
 	}
@@ -91,25 +91,23 @@ func (s *UploadService) Delete(ctx context.Context, name string) error {
 		}
 		return err
 	}
-	body, err := s.request(ctx, http.MethodDelete, "/object/agenda-images/"+name, "", nil)
+	body, err := s.request(ctx, http.MethodDelete, "/object/agenda-images/"+name, "", nil, authorization)
 	if err != nil {
 		return err
 	}
 	return body.Close()
 }
 
-func (s *UploadService) request(ctx context.Context, method, path, contentType string, body io.Reader) (io.ReadCloser, error) {
-	if s.key == "" {
+func (s *UploadService) request(ctx context.Context, method, path, contentType string, body io.Reader, authorization string) (io.ReadCloser, error) {
+	if s.publicKey == "" || authorization == "" {
 		return nil, errors.New("armazenamento sem credencial")
 	}
 	req, err := http.NewRequestWithContext(ctx, method, s.endpoint+"/storage/v1"+path, body)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("apikey", s.key)
-	if !strings.HasPrefix(s.key, "sb_secret_") {
-		req.Header.Set("Authorization", "Bearer "+s.key)
-	}
+	req.Header.Set("apikey", s.publicKey)
+	req.Header.Set("Authorization", authorization)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}

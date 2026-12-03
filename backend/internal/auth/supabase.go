@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -23,6 +24,7 @@ type SupabaseAuth struct {
 
 type SupabaseIdentity struct {
 	ID               uuid.UUID  `json:"id"`
+	SessionID        uuid.UUID  `json:"-"`
 	Email            string     `json:"email"`
 	EmailConfirmedAt *time.Time `json:"email_confirmed_at"`
 	IsAnonymous      bool       `json:"is_anonymous"`
@@ -92,9 +94,43 @@ func (s *SupabaseAuth) Verify(ctx context.Context, token string) (*SupabaseIdent
 	if user.ID == uuid.Nil || user.EmailConfirmedAt == nil || user.IsAnonymous || user.Email == "" {
 		return nil, errors.New("identidade não confirmada")
 	}
+	// The Auth service has verified this exact token. Read its session identifier
+	// to check provider revocation through the database.
+	claims := jwt.MapClaims{}
+	if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err != nil {
+		return nil, errors.New("sessão inválida")
+	}
+	session, _ := claims["session_id"].(string)
+	sessionID, err := uuid.Parse(session)
+	user.SessionID = sessionID
+	if err != nil || user.SessionID == uuid.Nil || claims["sub"] != user.ID.String() {
+		return nil, errors.New("sessão inválida")
+	}
 	return &user, nil
 }
 
 func (s *SupabaseAuth) SignOut(ctx context.Context, token string) error {
 	return s.request(ctx, http.MethodPost, "/logout?scope=local", token, nil, nil)
+}
+
+// SendRecovery asks Auth to issue a one-time recovery link.
+func (s *SupabaseAuth) SendRecovery(ctx context.Context, email string) error {
+	return s.request(ctx, http.MethodPost, "/recover", "", map[string]string{"email": email}, nil)
+}
+
+// VerifyPasswordLink exchanges only invite and recovery codes for a short-lived session.
+func (s *SupabaseAuth) VerifyPasswordLink(ctx context.Context, kind, hash string) (string, error) {
+	if kind != "invite" && kind != "recovery" {
+		return "", errors.New("tipo de link inválido")
+	}
+	var session SupabaseSession
+	err := s.request(ctx, http.MethodPost, "/verify", "", map[string]string{"type": kind, "token_hash": hash}, &session)
+	if err != nil || session.AccessToken == "" {
+		return "", errors.New("link inválido ou expirado")
+	}
+	return session.AccessToken, nil
+}
+
+func (s *SupabaseAuth) SetPassword(ctx context.Context, token, password string) error {
+	return s.request(ctx, http.MethodPut, "/user", token, map[string]string{"password": password}, nil)
 }

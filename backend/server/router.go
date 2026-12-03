@@ -1,7 +1,12 @@
 package server
 
 import (
+	"crypto/x509"
 	"errors"
+	"fmt"
+	"net"
+
+	"github.com/jackc/pgx/v5/pgconn"
 	"net/http"
 	"os"
 
@@ -12,6 +17,7 @@ import (
 	"github.com/paroquia/agenda-paroquial/internal/database"
 	"github.com/paroquia/agenda-paroquial/internal/handlers"
 	"github.com/paroquia/agenda-paroquial/internal/middleware"
+	"github.com/paroquia/agenda-paroquial/internal/models"
 	"github.com/paroquia/agenda-paroquial/internal/repository"
 	"github.com/paroquia/agenda-paroquial/internal/services"
 	"github.com/paroquia/agenda-paroquial/internal/uploads"
@@ -21,7 +27,19 @@ func New(cfg *config.Config, migrate bool) (http.Handler, error) {
 	// 1. Initialize Database
 	db, err := database.Connect(cfg.DatabaseURL, migrate)
 	if err != nil {
-		return nil, errors.New("conexão com PostgreSQL indisponível")
+		var pgErr *pgconn.PgError
+		var netErr *net.OpError
+		var certErr x509.UnknownAuthorityError
+		switch {
+		case errors.As(err, &pgErr):
+			return nil, fmt.Errorf("conexão com PostgreSQL recusada (SQLSTATE %s)", pgErr.Code)
+		case errors.As(err, &certErr):
+			return nil, errors.New("certificado do PostgreSQL sem autoridade reconhecida")
+		case errors.As(err, &netErr):
+			return nil, errors.New("conexão de rede com PostgreSQL indisponível")
+		default:
+			return nil, errors.New("conexão com PostgreSQL indisponível")
+		}
 	}
 	if migrate {
 		if err := db.RunMigrations("./migrations"); err != nil {
@@ -65,7 +83,7 @@ func New(cfg *config.Config, migrate bool) (http.Handler, error) {
 	}
 	calendarService := services.NewCalendarService()
 	socialService := services.NewSocialService(socialRepo, eventRepo)
-	uploadService := uploads.NewUploadService(cfg.UploadDir, os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_STORAGE_KEY"))
+	uploadService := uploads.NewUploadService(cfg.UploadDir, os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_PUBLISHABLE_KEY"))
 
 	// 4. Initialize Handlers
 	authHandler := handlers.NewAuthHandler(userRepo, tokenService, auditLogger, supabaseAuth)
@@ -122,6 +140,8 @@ func New(cfg *config.Config, migrate bool) (http.Handler, error) {
 				authGroup.POST("/dev-login", authHandler.DevLogin)
 			}
 			authGroup.POST("/login", authHandler.LoginPassword)
+			authGroup.POST("/recuperar-senha", authHandler.RequestPasswordRecovery)
+			authGroup.POST("/definir-senha", authHandler.SetPassword)
 			authGroup.POST("/logout", middleware.RequireAuth(tokenService, supabaseAuth, userRepo), authHandler.Logout)
 			authGroup.GET("/me", middleware.RequireAuth(tokenService, supabaseAuth, userRepo), authHandler.GetMe)
 		}
@@ -200,12 +220,12 @@ func New(cfg *config.Config, migrate bool) (http.Handler, error) {
 
 			// Pastorals (Section 5)
 			pastoralsGroup := authed.Group("/pastorals")
-			pastoralsGroup.Use(middleware.RequireAdmin())
+			pastoralsGroup.Use(middleware.RequireRole(models.RoleCoordinator, models.RoleSubstitute))
 			{
-				pastoralsGroup.GET("/reports", pastoralHandler.GetReports)
+				pastoralsGroup.GET("/reports", middleware.RequireAdmin(), pastoralHandler.GetReports)
 				pastoralsGroup.GET("/:id/members", pastoralHandler.ListMembers)
-				pastoralsGroup.POST("/:id/members", middleware.RequireAdmin(), pastoralHandler.AddMember)
-				pastoralsGroup.DELETE("/:id/members/:person_id", middleware.RequireAdmin(), pastoralHandler.RemoveMember)
+				pastoralsGroup.POST("/:id/members", pastoralHandler.AddMember)
+				pastoralsGroup.DELETE("/:id/members/:person_id", pastoralHandler.RemoveMember)
 				pastoralsGroup.POST("", middleware.RequireAdmin(), pastoralHandler.CreatePastoral)
 				pastoralsGroup.PUT("/:id", middleware.RequireAdmin(), pastoralHandler.UpdatePastoral)
 			}

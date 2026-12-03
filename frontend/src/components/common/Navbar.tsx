@@ -120,6 +120,7 @@ export const Navbar: React.FC = () => {
                       <input id="login-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} className="w-full rounded p-2 text-slate-900" />
                       <label className="block text-slate-200" htmlFor="login-password">Senha</label>
                       <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} className="w-full rounded p-2 text-slate-900" />
+                      <Link className="text-sm underline" to="/recuperar-senha" onClick={() => setRoleMenuOpen(false)}>Esqueci minha senha</Link>
                       {error && <p role="alert" className="text-rose-300">{error}</p>}
                       <button disabled={loading} type="submit" className="w-full rounded bg-gold-600 text-slate-900 p-2 font-bold">{loading?'Entrando…':'Entrar'}</button>
                     </form>

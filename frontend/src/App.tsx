@@ -9,6 +9,7 @@ import { Footer } from './components/common/Footer';
 import { HomePage } from './pages/public/HomePage';
 import { CommunitiesPage } from './pages/public/CommunitiesPage';
 import { PastoralsPage } from './pages/public/PastoralsPage';
+import { PasswordPage } from './pages/public/PasswordPage';
 
 // Admin pages
 import { AdminLayout } from './pages/admin/AdminLayout';
@@ -66,6 +67,9 @@ export const App: React.FC = () => {
                 </PublicLayout>
               }
             />
+
+            <Route path="/recuperar-senha" element={<PublicLayout><PasswordPage /></PublicLayout>} />
+            <Route path="/definir-senha" element={<PublicLayout><PasswordPage reset /></PublicLayout>} />
 
             {/* Admin Portal Routes */}
             <Route
