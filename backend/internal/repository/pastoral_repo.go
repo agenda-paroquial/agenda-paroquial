@@ -21,10 +21,10 @@ func NewPastoralRepository(db *sql.DB) *PastoralRepository {
 // ListPastorals lists all pastorals with coordinator and substitute names and member counts
 func (r *PastoralRepository) ListPastorals(ctx context.Context, onlyActive bool) ([]models.Pastoral, error) {
 	query := `
-		SELECT p.id, p.name, p.description, p.coordinator_person_id, p.substitute_person_id,
+		SELECT p.id, p.name, COALESCE(p.description, ''), p.coordinator_person_id, p.substitute_person_id,
 		       COALESCE(coord.full_name, '') as coordinator_name,
 		       COALESCE(subst.full_name, '') as substitute_name,
-		       p.main_photo_url, p.status,
+		       COALESCE(p.main_photo_url, ''), p.status,
 		       (SELECT COUNT(*) FROM pastoral_members pm WHERE pm.pastoral_id = p.id AND pm.status = 'active') as member_count,
 		       p.created_at, p.updated_at
 		FROM pastorals p
@@ -81,10 +81,10 @@ func (r *PastoralRepository) getPastoralCommunityIDs(ctx context.Context, pastor
 // GetPastoralByID retrieves a single pastoral
 func (r *PastoralRepository) GetPastoralByID(ctx context.Context, id uuid.UUID) (*models.Pastoral, error) {
 	query := `
-		SELECT p.id, p.name, p.description, p.coordinator_person_id, p.substitute_person_id,
+		SELECT p.id, p.name, COALESCE(p.description, ''), p.coordinator_person_id, p.substitute_person_id,
 		       COALESCE(coord.full_name, '') as coordinator_name,
 		       COALESCE(subst.full_name, '') as substitute_name,
-		       p.main_photo_url, p.status,
+		       COALESCE(p.main_photo_url, ''), p.status,
 		       (SELECT COUNT(*) FROM pastoral_members pm WHERE pm.pastoral_id = p.id AND pm.status = 'active') as member_count,
 		       p.created_at, p.updated_at
 		FROM pastorals p
@@ -217,7 +217,7 @@ func (r *PastoralRepository) RemoveMember(ctx context.Context, pastoralID, perso
 func (r *PastoralRepository) ListMembers(ctx context.Context, pastoralID uuid.UUID) ([]models.PastoralMember, error) {
 	query := `
 		SELECT pm.id, pm.pastoral_id, pm.person_id, p.full_name as person_name,
-		       pm.role, pm.joined_at, pm.left_at, pm.status, pm.notes,
+		       pm.role, pm.joined_at, pm.left_at, pm.status, COALESCE(pm.notes, ''),
 		       pm.created_at, pm.updated_at
 		FROM pastoral_members pm
 		JOIN people p ON p.id = pm.person_id

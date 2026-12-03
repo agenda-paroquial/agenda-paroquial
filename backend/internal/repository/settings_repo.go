@@ -20,7 +20,7 @@ func NewSettingsRepository(db *sql.DB) *SettingsRepository {
 
 // GetAllSettings returns all key-value configurations
 func (r *SettingsRepository) GetAllSettings(ctx context.Context) ([]models.SystemSetting, error) {
-	query := `SELECT key, value, description, updated_at, updated_by_user_id FROM system_settings ORDER BY key ASC`
+	query := `SELECT key, value, COALESCE(description, ''), updated_at, updated_by_user_id FROM system_settings ORDER BY key ASC`
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("erro ao carregar configurações: %w", err)

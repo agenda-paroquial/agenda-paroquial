@@ -189,38 +189,40 @@ func (h *ImageHandler) DeleteImage(c *gin.Context) {
 }
 
 func validImageEntity(kind string) bool {
- switch kind {
- case "parish", "community", "pastoral", "event", "space": return true
- default: return false
- }
+	switch kind {
+	case "parish", "community", "pastoral", "event", "space":
+		return true
+	default:
+		return false
+	}
 }
 
 func (h *ImageHandler) GetImageFile(c *gin.Context) {
- id, err := uuid.Parse(c.Param("id"))
- if err != nil {
-  c.Status(http.StatusBadRequest)
-  return
- }
- ctx := c.Request.Context()
- path, mime, err := h.imageRepo.GetFile(ctx, id)
- if err != nil {
-  c.Status(http.StatusNotFound)
-  return
- }
- switch mime {
- case "image/jpeg", "image/png", "image/gif", "image/webp":
- default:
-  c.Status(http.StatusNotFound)
-  return
- }
- file, err := h.uploadService.Open(ctx, path)
- if err != nil {
-  c.Status(http.StatusNotFound)
-  return
- }
- defer file.Close()
- c.Header("Content-Type", mime)
- c.Header("X-Content-Type-Options", "nosniff")
- c.Header("Cache-Control", "private, no-store")
- _, _ = io.Copy(c.Writer, io.LimitReader(file, uploads.MaxSize))
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	ctx := c.Request.Context()
+	path, mime, err := h.imageRepo.GetFile(ctx, id)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	switch mime {
+	case "image/jpeg", "image/png", "image/gif", "image/webp":
+	default:
+		c.Status(http.StatusNotFound)
+		return
+	}
+	file, err := h.uploadService.Open(ctx, path)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	defer file.Close()
+	c.Header("Content-Type", mime)
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Cache-Control", "private, no-store")
+	_, _ = io.Copy(c.Writer, io.LimitReader(file, uploads.MaxSize))
 }

@@ -75,8 +75,8 @@ func (r *AuditRepository) ListLogs(
 
 	// Query rows
 	query := fmt.Sprintf(`
-		SELECT id, user_id, user_email, action, entity_name, entity_id,
-		       old_values, new_values, ip_address, user_agent, result, details, created_at
+		SELECT id, user_id, COALESCE(user_email, ''), action, entity_name, COALESCE(entity_id, ''),
+		       old_values, new_values, COALESCE(ip_address, ''), COALESCE(user_agent, ''), result, COALESCE(details, ''), created_at
 		FROM audit_logs
 		%s
 		ORDER BY created_at DESC

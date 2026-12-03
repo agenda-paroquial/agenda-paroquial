@@ -23,7 +23,7 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 // GetUserByEmail finds user by email
 func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
-		SELECT id, email, name, person_id, google_id, avatar_url, role,
+		SELECT id, email, name, person_id, google_id, COALESCE(avatar_url, ''), role,
 		       status, last_login_at, created_at, updated_at
 		FROM users
 		WHERE lower(email) = lower($1)
@@ -46,7 +46,7 @@ func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*mod
 // GetUserByID finds user by UUID
 func (r *UserRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
 	query := `
-		SELECT id, email, name, person_id, google_id, avatar_url, role,
+		SELECT id, email, name, person_id, google_id, COALESCE(avatar_url, ''), role,
 		       status, last_login_at, created_at, updated_at
 		FROM users
 		WHERE id = $1
@@ -69,7 +69,7 @@ func (r *UserRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*models
 // ListUsers returns all registered users
 func (r *UserRepository) ListUsers(ctx context.Context) ([]models.User, error) {
 	query := `
-		SELECT id, email, name, person_id, google_id, avatar_url, role,
+		SELECT id, email, name, person_id, google_id, COALESCE(avatar_url, ''), role,
 		       status, last_login_at, created_at, updated_at
 		FROM users
 		ORDER BY role ASC, name ASC

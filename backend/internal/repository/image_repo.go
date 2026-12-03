@@ -92,27 +92,33 @@ func (r *ImageRepository) SetMainImage(ctx context.Context, imageID uuid.UUID, e
 	}
 	defer tx.Rollback()
 
- var id uuid.UUID
- if err := tx.QueryRowContext(ctx, `SELECT id FROM images WHERE id=$1 AND entity_type=$2 AND entity_id=$3 FOR UPDATE`, imageID, entityType, entityID).Scan(&id); err != nil {
-  return err
- }
- if _, err := tx.ExecContext(ctx, `UPDATE images SET is_main = (id=$1) WHERE entity_type=$2 AND entity_id=$3`, id, entityType, entityID); err != nil {
-  return err
- }
- return tx.Commit()
+	var id uuid.UUID
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM images WHERE id=$1 AND entity_type=$2 AND entity_id=$3 FOR UPDATE`, imageID, entityType, entityID).Scan(&id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE images SET is_main = (id=$1) WHERE entity_type=$2 AND entity_id=$3`, id, entityType, entityID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *ImageRepository) GetFile(ctx context.Context, id uuid.UUID) (path string, mime string, err error) {
- err = r.db.QueryRowContext(ctx, `SELECT file_path, mime_type FROM images WHERE id=$1`, id).Scan(&path, &mime)
- return
+	err = r.db.QueryRowContext(ctx, `SELECT file_path, mime_type FROM images WHERE id=$1`, id).Scan(&path, &mime)
+	return
 }
 
 func (r *ImageRepository) DeleteImage(ctx context.Context, id uuid.UUID, remove func(context.Context, string) error) (string, error) {
- tx, err := r.db.BeginTx(ctx, nil)
- if err != nil { return "", err }
- defer tx.Rollback()
- var path string
- if err := tx.QueryRowContext(ctx, `DELETE FROM images WHERE id=$1 RETURNING file_path`, id).Scan(&path); err != nil { return "", err }
- if err := remove(ctx, path); err != nil { return "", err }
- return path, tx.Commit()
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	var path string
+	if err := tx.QueryRowContext(ctx, `DELETE FROM images WHERE id=$1 RETURNING file_path`, id).Scan(&path); err != nil {
+		return "", err
+	}
+	if err := remove(ctx, path); err != nil {
+		return "", err
+	}
+	return path, tx.Commit()
 }

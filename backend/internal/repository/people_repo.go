@@ -25,7 +25,7 @@ func (r *PeopleRepository) SearchPeople(ctx context.Context, nameQuery string, l
 	}
 	query := `
 		SELECT id, full_name, TO_CHAR(birth_date, 'YYYY-MM-DD') as birth_date,
-		       gender, profile_photo_url, status, created_at, updated_at
+		       COALESCE(gender, ''), COALESCE(profile_photo_url, ''), status, created_at, updated_at
 		FROM people
 		WHERE full_name ILIKE $1
 		ORDER BY full_name ASC
@@ -55,7 +55,7 @@ func (r *PeopleRepository) SearchPeople(ctx context.Context, nameQuery string, l
 func (r *PeopleRepository) GetPersonByID(ctx context.Context, id uuid.UUID) (*models.Person, error) {
 	query := `
 		SELECT id, full_name, TO_CHAR(birth_date, 'YYYY-MM-DD') as birth_date,
-		       gender, profile_photo_url, status, created_at, updated_at
+		       COALESCE(gender, ''), COALESCE(profile_photo_url, ''), status, created_at, updated_at
 		FROM people
 		WHERE id = $1
 	`
@@ -111,7 +111,7 @@ func (r *PeopleRepository) UpdatePerson(ctx context.Context, p *models.Person) e
 func (r *PeopleRepository) ListPersonPastoralHistory(ctx context.Context, personID uuid.UUID) ([]models.PastoralMember, error) {
 	query := `
 		SELECT pm.id, pm.pastoral_id, p.name as pastoral_name, pm.person_id,
-		       pm.role, pm.joined_at, pm.left_at, pm.status, pm.notes,
+		       pm.role, pm.joined_at, pm.left_at, pm.status, COALESCE(pm.notes, ''),
 		       pm.created_at, pm.updated_at
 		FROM pastoral_members pm
 		JOIN pastorals p ON p.id = pm.pastoral_id

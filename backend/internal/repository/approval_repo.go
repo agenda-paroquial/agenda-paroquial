@@ -21,12 +21,12 @@ func NewApprovalRepository(db *sql.DB) *ApprovalRepository {
 // ListPendingApprovals lists all events requiring administrator review
 func (r *ApprovalRepository) ListPendingApprovals(ctx context.Context) ([]models.Event, error) {
 	query := `
-		SELECT e.id, e.title, e.description, e.event_type_id, et.name as event_type_name,
+		SELECT e.id, e.title, COALESCE(e.description, ''), e.event_type_id, et.name as event_type_name,
 		       et.requires_approval as event_type_requires_approval,
 		       e.community_id, c.name as community_name,
 		       e.organizing_pastoral_id, COALESCE(p.name, '') as organizing_pastoral_name,
-		       e.start_date, e.end_date, e.address, e.location_details,
-		       e.main_poster_url, e.instagram_url, e.facebook_url,
+		       e.start_date, e.end_date, COALESCE(e.address, ''), COALESCE(e.location_details, ''),
+		       COALESCE(e.main_poster_url, ''), COALESCE(e.instagram_url, ''), COALESCE(e.facebook_url, ''),
 		       e.created_by_user_id, COALESCE(u.name, '') as created_by_user_name,
 		       e.status, e.is_public, e.recurrence_id, e.previous_version_data,
 		       e.created_at, e.updated_at
@@ -155,7 +155,7 @@ func (r *ApprovalRepository) ProcessApproval(
 func (r *ApprovalRepository) GetApprovalHistory(ctx context.Context, eventID uuid.UUID) ([]models.EventApproval, error) {
 	query := `
 		SELECT ea.id, ea.event_id, ea.reviewed_by_user_id, u.name as reviewer_name,
-		       ea.status, ea.notes, ea.created_at
+		       ea.status, COALESCE(ea.notes, ''), ea.created_at
 		FROM event_approvals ea
 		JOIN users u ON u.id = ea.reviewed_by_user_id
 		WHERE ea.event_id = $1

@@ -21,9 +21,9 @@ func NewParishRepository(db *sql.DB) *ParishRepository {
 // GetParish returns the parish details
 func (r *ParishRepository) GetParish(ctx context.Context) (*models.Parish, error) {
 	query := `
-		SELECT id, name, pastor_name, address, city, state, zip_code, phone, email,
-		       description, website, instagram, facebook, latitude, longitude,
-		       google_maps_url, main_photo_url, is_active, created_at, updated_at
+		SELECT id, name, pastor_name, address, city, state, zip_code, COALESCE(phone, ''), COALESCE(email, ''),
+		       COALESCE(description, ''), COALESCE(website, ''), COALESCE(instagram, ''), COALESCE(facebook, ''), latitude, longitude,
+		       COALESCE(google_maps_url, ''), COALESCE(main_photo_url, ''), is_active, created_at, updated_at
 		FROM parishes
 		LIMIT 1
 	`
@@ -70,9 +70,9 @@ func (r *ParishRepository) UpdateParish(ctx context.Context, p *models.Parish) e
 // ListCommunities returns all communities/churches
 func (r *ParishRepository) ListCommunities(ctx context.Context, onlyActive bool) ([]models.Community, error) {
 	query := `
-		SELECT id, parish_id, name, patron_saint, address, phone, email,
-		       description, instagram, facebook, latitude, longitude,
-		       google_maps_url, main_photo_url, status, created_at, updated_at
+		SELECT id, parish_id, name, patron_saint, address, COALESCE(phone, ''), COALESCE(email, ''),
+		       COALESCE(description, ''), COALESCE(instagram, ''), COALESCE(facebook, ''), latitude, longitude,
+		       COALESCE(google_maps_url, ''), COALESCE(main_photo_url, ''), status, created_at, updated_at
 		FROM communities
 	`
 	if onlyActive {
@@ -104,9 +104,9 @@ func (r *ParishRepository) ListCommunities(ctx context.Context, onlyActive bool)
 // GetCommunityByID retrieves a specific community
 func (r *ParishRepository) GetCommunityByID(ctx context.Context, id uuid.UUID) (*models.Community, error) {
 	query := `
-		SELECT id, parish_id, name, patron_saint, address, phone, email,
-		       description, instagram, facebook, latitude, longitude,
-		       google_maps_url, main_photo_url, status, created_at, updated_at
+		SELECT id, parish_id, name, patron_saint, address, COALESCE(phone, ''), COALESCE(email, ''),
+		       COALESCE(description, ''), COALESCE(instagram, ''), COALESCE(facebook, ''), latitude, longitude,
+		       COALESCE(google_maps_url, ''), COALESCE(main_photo_url, ''), status, created_at, updated_at
 		FROM communities
 		WHERE id = $1
 	`

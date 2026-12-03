@@ -61,3 +61,24 @@ jobs:
             psql -v ON_ERROR_STOP=1 -1 -f "$f"
           done
       - run: psql -v ON_ERROR_STOP=1 -f backend/tests/sql/security_checks.sql
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: psql -v ON_ERROR_STOP=1 -f backend/demo/000002_seed_initial_data.up.sql
+      - name: Testar API com PostgreSQL isolado
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:test-only-password@localhost:5432/agenda_test?sslmode=disable
+          ENABLE_DEV_LOGIN: 'true'
+          ENVIRONMENT: development
+          GIN_MODE: release
+          PORT: '8088'
+          UPLOAD_DIR: ${{ runner.temp }}/agenda-test-uploads
+        run: |
+          go build -o "$RUNNER_TEMP/agenda-smoke-server" ./cmd/server
+          "$RUNNER_TEMP/agenda-smoke-server" > "$RUNNER_TEMP/agenda-smoke.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --retry-connrefused --retry 12 --retry-delay 1 http://127.0.0.1:8088/health
+          python3 tests/integration/http_smoke.py

@@ -21,7 +21,7 @@ func NewEventTypeRepository(db *sql.DB) *EventTypeRepository {
 // ListEventTypes lists all event types
 func (r *EventTypeRepository) ListEventTypes(ctx context.Context, onlyActive bool) ([]models.EventType, error) {
 	query := `
-		SELECT id, name, description, requires_approval, status, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), requires_approval, status, created_at, updated_at
 		FROM event_types
 	`
 	if onlyActive {
@@ -52,7 +52,7 @@ func (r *EventTypeRepository) ListEventTypes(ctx context.Context, onlyActive boo
 // GetEventTypeByID retrieves an event type by ID
 func (r *EventTypeRepository) GetEventTypeByID(ctx context.Context, id uuid.UUID) (*models.EventType, error) {
 	query := `
-		SELECT id, name, description, requires_approval, status, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), requires_approval, status, created_at, updated_at
 		FROM event_types
 		WHERE id = $1
 	`

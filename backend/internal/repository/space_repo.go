@@ -21,8 +21,8 @@ func NewSpaceRepository(db *sql.DB) *SpaceRepository {
 // ListSpaces returns physical spaces optionally filtered by community
 func (r *SpaceRepository) ListSpaces(ctx context.Context, communityID *uuid.UUID, onlyReservable bool) ([]models.Space, error) {
 	query := `
-		SELECT s.id, s.community_id, c.name as community_name, s.name, s.description,
-		       s.capacity, s.main_photo_url, s.allows_reservation, s.allows_waitlist,
+		SELECT s.id, s.community_id, c.name as community_name, s.name, COALESCE(s.description, ''),
+		       s.capacity, COALESCE(s.main_photo_url, ''), s.allows_reservation, s.allows_waitlist,
 		       s.status, s.created_at, s.updated_at
 		FROM spaces s
 		JOIN communities c ON c.id = s.community_id
@@ -67,8 +67,8 @@ func (r *SpaceRepository) ListSpaces(ctx context.Context, communityID *uuid.UUID
 // GetSpaceByID returns a single space
 func (r *SpaceRepository) GetSpaceByID(ctx context.Context, id uuid.UUID) (*models.Space, error) {
 	query := `
-		SELECT s.id, s.community_id, c.name as community_name, s.name, s.description,
-		       s.capacity, s.main_photo_url, s.allows_reservation, s.allows_waitlist,
+		SELECT s.id, s.community_id, c.name as community_name, s.name, COALESCE(s.description, ''),
+		       s.capacity, COALESCE(s.main_photo_url, ''), s.allows_reservation, s.allows_waitlist,
 		       s.status, s.created_at, s.updated_at
 		FROM spaces s
 		JOIN communities c ON c.id = s.community_id

@@ -105,8 +105,8 @@ func (r *SocialRepository) RecordPublication(ctx context.Context, pub *models.So
 // ListEventPublications returns publication history for an event
 func (r *SocialRepository) ListEventPublications(ctx context.Context, eventID uuid.UUID) ([]models.SocialPublication, error) {
 	query := `
-		SELECT id, event_id, social_account_id, platform, post_id, post_url,
-		       status, error_message, published_by_user_id, published_at, created_at
+		SELECT id, event_id, social_account_id, platform, COALESCE(post_id, ''), COALESCE(post_url, ''),
+		       status, COALESCE(error_message, ''), published_by_user_id, published_at, created_at
 		FROM social_publications
 		WHERE event_id = $1
 		ORDER BY created_at DESC

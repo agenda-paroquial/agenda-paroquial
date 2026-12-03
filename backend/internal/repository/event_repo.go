@@ -32,12 +32,12 @@ func (r *EventRepository) ListPublicEvents(
 	startDate, endDate *time.Time,
 ) ([]models.Event, error) {
 	query := `
-		SELECT e.id, e.title, e.description, e.event_type_id, et.name as event_type_name,
+		SELECT e.id, e.title, COALESCE(e.description, ''), e.event_type_id, et.name as event_type_name,
 		       et.requires_approval as event_type_requires_approval,
 		       e.community_id, c.name as community_name,
 		       e.organizing_pastoral_id, COALESCE(p.name, '') as organizing_pastoral_name,
-		       e.start_date, e.end_date, e.address, e.location_details,
-		       e.main_poster_url, e.instagram_url, e.facebook_url,
+		       e.start_date, e.end_date, COALESCE(e.address, ''), COALESCE(e.location_details, ''),
+		       COALESCE(e.main_poster_url, ''), COALESCE(e.instagram_url, ''), COALESCE(e.facebook_url, ''),
 		       e.created_by_user_id, COALESCE(u.name, '') as created_by_user_name,
 		       e.status, e.is_public, e.recurrence_id, e.previous_version_data,
 		       e.created_at, e.updated_at
@@ -123,12 +123,12 @@ func (r *EventRepository) ListAdminEvents(
 	startDate, endDate *time.Time,
 ) ([]models.Event, error) {
 	query := `
-		SELECT e.id, e.title, e.description, e.event_type_id, et.name as event_type_name,
+		SELECT e.id, e.title, COALESCE(e.description, ''), e.event_type_id, et.name as event_type_name,
 		       et.requires_approval as event_type_requires_approval,
 		       e.community_id, c.name as community_name,
 		       e.organizing_pastoral_id, COALESCE(p.name, '') as organizing_pastoral_name,
-		       e.start_date, e.end_date, e.address, e.location_details,
-		       e.main_poster_url, e.instagram_url, e.facebook_url,
+		       e.start_date, e.end_date, COALESCE(e.address, ''), COALESCE(e.location_details, ''),
+		       COALESCE(e.main_poster_url, ''), COALESCE(e.instagram_url, ''), COALESCE(e.facebook_url, ''),
 		       e.created_by_user_id, COALESCE(u.name, '') as created_by_user_name,
 		       e.status, e.is_public, e.recurrence_id, e.previous_version_data,
 		       e.created_at, e.updated_at
@@ -203,12 +203,12 @@ func (r *EventRepository) ListAdminEvents(
 // GetEventByID retrieves event details and collaborating pastoral IDs
 func (r *EventRepository) GetEventByID(ctx context.Context, id uuid.UUID) (*models.Event, error) {
 	query := `
-		SELECT e.id, e.title, e.description, e.event_type_id, et.name as event_type_name,
+		SELECT e.id, e.title, COALESCE(e.description, ''), e.event_type_id, et.name as event_type_name,
 		       et.requires_approval as event_type_requires_approval,
 		       e.community_id, c.name as community_name,
 		       e.organizing_pastoral_id, COALESCE(p.name, '') as organizing_pastoral_name,
-		       e.start_date, e.end_date, e.address, e.location_details,
-		       e.main_poster_url, e.instagram_url, e.facebook_url,
+		       e.start_date, e.end_date, COALESCE(e.address, ''), COALESCE(e.location_details, ''),
+		       COALESCE(e.main_poster_url, ''), COALESCE(e.instagram_url, ''), COALESCE(e.facebook_url, ''),
 		       e.created_by_user_id, COALESCE(u.name, '') as created_by_user_name,
 		       e.status, e.is_public, e.recurrence_id, e.previous_version_data,
 		       e.created_at, e.updated_at
