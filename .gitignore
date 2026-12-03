@@ -2,6 +2,7 @@
 **/dist/
 **/bin/
 **/uploads/
+!backend/internal/uploads/
 **/.env
 **/.env.*
 !**/.env.example

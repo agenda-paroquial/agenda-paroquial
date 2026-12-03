@@ -1,0 +1,387 @@
+openapi: 3.0.3
+info:
+  title: API do Sistema de Gestão e Agenda Paroquial
+  description: |
+    API REST completa para gerenciamento de paróquias católicas, comunidades, pastorais,
+    participantes (Cadastro Único), eventos com aprovação e visibilidade independente,
+    reservas com controle de concorrência e fila de espera, auditoria imutável e integrações.
+  version: 1.0.0
+  contact:
+    name: Secretaria Paroquial
+    email: contato@paroquiasaojose.org.br
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Servidor de Desenvolvimento Local
+  - url: https://agenda.paroquiasaojose.org.br/api/v1
+    description: Servidor de Produção
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Parish:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        pastor_name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip_code:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        description:
+          type: string
+        website:
+          type: string
+        instagram:
+          type: string
+        facebook:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        google_maps_url:
+          type: string
+        main_photo_url:
+          type: string
+        is_active:
+          type: boolean
+
+    Community:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parish_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        patron_saint:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        description:
+          type: string
+        instagram:
+          type: string
+        facebook:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        google_maps_url:
+          type: string
+        main_photo_url:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        event_type_id:
+          type: string
+          format: uuid
+        event_type_name:
+          type: string
+        event_type_requires_approval:
+          type: boolean
+        community_id:
+          type: string
+          format: uuid
+        community_name:
+          type: string
+        organizing_pastoral_id:
+          type: string
+          format: uuid
+        organizing_pastoral_name:
+          type: string
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        address:
+          type: string
+        location_details:
+          type: string
+        main_poster_url:
+          type: string
+        instagram_url:
+          type: string
+        facebook_url:
+          type: string
+        status:
+          type: string
+          enum: [draft, pending_approval, approved, rejected, correction_requested, cancelled]
+        is_public:
+          type: boolean
+        previous_version_data:
+          type: object
+
+    SpaceReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        space_id:
+          type: string
+          format: uuid
+        space_name:
+          type: string
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+        requested_by_user_id:
+          type: string
+          format: uuid
+        pastoral_id:
+          type: string
+          format: uuid
+        purpose:
+          type: string
+        status:
+          type: string
+          enum: [confirmed, pending_approval, rejected, cancelled]
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        user_email:
+          type: string
+        action:
+          type: string
+        entity_name:
+          type: string
+        entity_id:
+          type: string
+        old_values:
+          type: object
+        new_values:
+          type: object
+        ip_address:
+          type: string
+        result:
+          type: string
+        details:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+paths:
+  /public/events:
+    get:
+      summary: Lista eventos da agenda pública
+      description: Retorna apenas eventos públicos com status aprovado ou eventos cujo tipo não exige aprovação (ex. Reunião).
+      parameters:
+        - name: community_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: pastoral_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: event_type_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de eventos públicos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+
+  /public/events/{id}/google-calendar:
+    get:
+      summary: Link direto para adicionar ao Google Agenda
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: URL pronta para navegação no Google Calendar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  google_calendar_url:
+                    type: string
+
+  /public/events/{id}/ics:
+    get:
+      summary: Exportar arquivo de calendário .ics
+      description: Gera arquivo RFC 5545 com lembretes automáticos para 2 dias, 7 dias e 15 dias antes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Arquivo .ics iCalendar
+          content:
+            text/calendar:
+              schema:
+                type: string
+
+  /reservations:
+    post:
+      summary: Solicitar reserva de espaço físico
+      security:
+        - BearerAuth: []
+      description: |
+        Realiza verificação transacional estrita de concorrência com bloqueio no PostgreSQL.
+        Se o evento for do tipo Reunião, a reserva é confirmada automaticamente.
+        Se o evento exigir aprovação administrativa, a reserva aguarda o parecer do administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceReservation'
+      responses:
+        '201':
+          description: Reserva criada
+        '409':
+          description: Conflito de horários (oferece entrada na fila de espera)
+
+  /approvals/pending:
+    get:
+      summary: Listar eventos pendentes de aprovação administrativa
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Lista de eventos pendentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+
+  /approvals/{id}/review:
+    post:
+      summary: Despachar aprovação, reprovação ou solicitação de correção
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected, correction_requested]
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Parecer registrado e reserva sincronizada
+
+  /audit-logs:
+    get:
+      summary: Consultar registros do Histórico de Ações (Auditoria Imutável)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: string
+        - name: entity_name
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Registros de auditoria com paginação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+
