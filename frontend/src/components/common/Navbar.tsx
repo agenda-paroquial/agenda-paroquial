@@ -4,7 +4,7 @@ import { Calendar, Church, Users, MapPin, Shield, LogOut, ChevronDown, UserCheck
 import { useAuth } from '../../contexts/AuthContext';
 
 export const Navbar: React.FC = () => {
-  const { user, loginPassword, logout, canManageEvents, loading } = useAuth();
+  const { user, loginPassword, logout, isAdmin, loading } = useAuth();
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -32,7 +32,7 @@ export const Navbar: React.FC = () => {
                 São José Operário
               </span>
               <span className="text-xs text-gold-400 font-medium block">
-                Agenda & Gestão Paroquial
+                Agenda paroquial
               </span>
             </div>
           </Link>
@@ -47,7 +47,7 @@ export const Navbar: React.FC = () => {
             >
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
-                Agenda Pública
+                Agenda
               </span>
             </Link>
             <Link
@@ -76,13 +76,13 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action: Admin Area & Quick Role Switcher */}
           <div className="flex items-center gap-3">
-            {canManageEvents && (
+            {isAdmin && (
               <Link
                 to="/admin"
-                className="hidden sm:inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-gold-400 border border-gold-500/30 px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition shadow-sm"
+                className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-gold-400 border border-gold-500/30 px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition shadow-sm"
               >
                 <Shield className="w-3.5 h-3.5" />
-                Painel Administrativo
+                Gerenciar eventos
               </Link>
             )}
 

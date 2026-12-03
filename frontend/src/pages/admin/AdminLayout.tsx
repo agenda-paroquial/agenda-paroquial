@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Calendar,
@@ -23,7 +23,6 @@ import { api } from '../../services/api';
 export const AdminLayout: React.FC = () => {
   const { user, isAdmin, loading } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
 
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
 
@@ -38,7 +37,7 @@ export const AdminLayout: React.FC = () => {
   const isActive = (path: string) => location.pathname === path;
 
   const navItems = [
-    { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
+    { label: 'Visão geral', path: '/admin/visao-geral', icon: LayoutDashboard },
     { label: 'Eventos & Agenda', path: '/admin/eventos', icon: Calendar },
     ...(isAdmin
       ? [
@@ -62,6 +61,9 @@ export const AdminLayout: React.FC = () => {
         ]
       : []),
   ];
+
+  const primary = navItems.filter(item => ['/admin/eventos', '/admin/aprovacoes', '/admin/reservas'].includes(item.path));
+  const secondary = navItems.filter(item => !primary.includes(item));
 
   if (loading) return <p role="status" className="p-6">Verificando acesso…</p>;
   if (!isAdmin) {
@@ -103,7 +105,7 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {primary.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
             return (
@@ -128,6 +130,34 @@ export const AdminLayout: React.FC = () => {
               </Link>
             );
           })}
+          <details open={secondary.some(item => isActive(item.path))}>
+            <summary className="cursor-pointer rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-600">Mais opções</summary>
+          {secondary.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.path);
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Icon className={`w-4 h-4 ${active ? 'text-gold-400' : 'text-slate-500'}`} />
+                  <span>{item.label}</span>
+                </div>
+                {item.badge !== undefined && (
+                  <span className="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce">
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+          </details>
         </nav>
       </aside>
 

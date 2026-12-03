@@ -156,10 +156,7 @@ export const AdminEventsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Gestão de Eventos</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Cadastre eventos, reuniões e celebrações. A visibilidade pública é independente da aprovação.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Eventos</h1>
         </div>
 
         <button
@@ -167,7 +164,7 @@ export const AdminEventsPage: React.FC = () => {
           className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-2xl text-xs shadow-sm transition"
         >
           <PlusCircle className="w-4 h-4 text-gold-400" />
-          Cadastrar Novo Evento
+          Novo evento
         </button>
       </div>
 
@@ -181,7 +178,7 @@ export const AdminEventsPage: React.FC = () => {
               statusFilter === st ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            {st === '' ? 'Todos' : st.replace('_', ' ')}
+            {{ '': 'Todos', approved: 'Aprovados', pending_approval: 'Pendentes', draft: 'Rascunhos', rejected: 'Recusados', correction_requested: 'Em correção' }[st]}
           </button>
         ))}
       </div>
@@ -280,7 +277,7 @@ export const AdminEventsPage: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
               <h3 className="text-lg font-bold text-slate-900">
-                {editingEvent ? 'Editar Evento' : 'Cadastrar Novo Evento'}
+                {editingEvent ? 'Editar Evento' : 'Novo evento'}
               </h3>
               <button
                 onClick={() => setModalOpen(false)}

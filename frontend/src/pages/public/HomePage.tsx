@@ -4,12 +4,10 @@ import {
   List,
   Search,
   Filter,
-  Church,
   Users,
   Tag,
   MapPin,
   Clock,
-  Sparkles,
   ChevronRight,
   ExternalLink,
 } from 'lucide-react';
@@ -32,15 +30,17 @@ export const HomePage: React.FC = () => {
   const [selectedPastoral, setSelectedPastoral] = useState<string>('');
   const [selectedType, setSelectedType] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('list');
 
   // Modal
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     async function loadInitialData() {
-      try {
+      {
         const [p, comms, pasts, types] = await Promise.all([
           api.getParish().catch(() => null),
           api.getCommunities().catch(() => []),
@@ -51,77 +51,32 @@ export const HomePage: React.FC = () => {
         setCommunities(comms);
         setPastorals(pasts);
         setEventTypes(types);
-      } finally {
-        setLoading(false);
       }
     }
     loadInitialData();
   }, []);
 
   useEffect(() => {
-    async function fetchEvents() {
-      try {
-        const data = await api.getPublicEvents({
-          community_id: selectedCommunity || undefined,
-          pastoral_id: selectedPastoral || undefined,
-          event_type_id: selectedType || undefined,
-          search: searchQuery || undefined,
-        });
-        setEvents(data);
-      } catch (err) {
-        console.error('Erro ao carregar eventos:', err);
-      }
-    }
-    fetchEvents();
-  }, [selectedCommunity, selectedPastoral, selectedType, searchQuery]);
+    let current = true;
+    setLoading(true);
+    setLoadError(false);
+    api.getPublicEvents({
+      community_id: selectedCommunity || undefined,
+      pastoral_id: selectedPastoral || undefined,
+      event_type_id: selectedType || undefined,
+      search: searchQuery || undefined,
+    })
+      .then(data => { if (current) setEvents(data); })
+      .catch(() => { if (current) setLoadError(true); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [selectedCommunity, selectedPastoral, selectedType, searchQuery, retry]);
 
   return (
     <div className="space-y-8">
-      {/* Hero Banner */}
-      <section className="relative rounded-3xl overflow-hidden bg-slate-900 text-white shadow-xl min-h-[280px] sm:min-h-[320px] flex items-center">
-        {parish?.main_photo_url ? (
-          <img
-            src={parish.main_photo_url}
-            alt={parish.name}
-            className="absolute inset-0 w-full h-full object-cover opacity-25 filter blur-[0.5px]"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 opacity-90"></div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-transparent"></div>
-
-        <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 text-center sm:text-left sm:flex items-center justify-between gap-8 w-full">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-gold-500/20 text-gold-400 border border-gold-400/30 px-3 py-1 rounded-full text-xs font-semibold mb-4 backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Agenda Oficial da Paróquia e Comunidades</span>
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
-              {parish?.name || 'Paróquia São José Operário'}
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
-              {parish?.description ||
-                'Acompanhe missas, reuniões de pastorais, quermesses, noites gastronômicas e celebrações litúrgicas de nossa comunidade.'}
-            </p>
-            {parish?.pastor_name && (
-              <span className="block mt-3 text-xs text-gold-300 font-medium">
-                Pároco: {parish.pastor_name}
-              </span>
-            )}
-          </div>
-
-          <div className="hidden lg:flex flex-col gap-2 shrink-0 bg-slate-800/80 backdrop-blur-md p-4 rounded-2xl border border-slate-700/60 text-xs text-slate-300 w-64">
-            <span className="font-semibold text-white uppercase text-[11px] tracking-wider mb-1">
-              Comunidades Vinculadas
-            </span>
-            {communities.map((c) => (
-              <div key={c.id} className="flex items-center gap-2 truncate">
-                <Church className="w-3.5 h-3.5 text-gold-400 shrink-0" />
-                <span className="truncate">{c.name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section>
+        <p className="mb-2 text-sm font-medium text-slate-600">{parish?.name || 'Paróquia São José Operário'}</p>
+        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950">Agenda paroquial</h1>
       </section>
 
       {/* Filter and View Controls Bar */}
@@ -150,7 +105,7 @@ export const HomePage: React.FC = () => {
               }`}
             >
               <CalendarIcon className="w-3.5 h-3.5" />
-              Calendário Mensal
+              Calendário
             </button>
             <button
               onClick={() => setViewMode('list')}
@@ -161,12 +116,13 @@ export const HomePage: React.FC = () => {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              Lista de Eventos ({events.length})
+              Lista
             </button>
           </div>
         </div>
 
-        {/* Dropdown Filters */}
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-slate-700">Filtros</summary>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
           <div>
             <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
@@ -222,10 +178,15 @@ export const HomePage: React.FC = () => {
             </select>
           </div>
         </div>
+        </details>
       </section>
 
       {/* Main Content View: Calendar or Cards List */}
-      {viewMode === 'calendar' ? (
+      {loading ? (
+        <p role="status">Carregando agenda…</p>
+      ) : loadError ? (
+        <p role="alert">Não foi possível carregar a agenda. <button className="underline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button></p>
+      ) : viewMode === 'calendar' ? (
         <MonthCalendar events={events} onSelectEvent={(ev) => setSelectedEvent(ev)} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

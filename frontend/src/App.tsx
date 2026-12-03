@@ -80,7 +80,8 @@ export const App: React.FC = () => {
                 </PublicLayout>
               }
             >
-              <Route index element={<DashboardPage />} />
+              <Route index element={<Navigate to="eventos" replace />} />
+              <Route path="visao-geral" element={<DashboardPage />} />
               <Route path="eventos" element={<AdminEventsPage />} />
               <Route path="aprovacoes" element={<ApprovalsPage />} />
               <Route path="reservas" element={<ReservationsPage />} />
