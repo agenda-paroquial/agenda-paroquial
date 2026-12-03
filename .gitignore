@@ -1,0 +1,11 @@
+**/node_modules/
+**/dist/
+**/bin/
+**/uploads/
+**/.env
+**/.env.*
+!**/.env.example
+*.exe
+.vercel/
+*.pem
+*.key
