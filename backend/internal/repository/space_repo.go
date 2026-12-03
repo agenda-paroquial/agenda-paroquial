@@ -26,7 +26,7 @@ func (r *SpaceRepository) ListSpaces(ctx context.Context, communityID *uuid.UUID
 		       s.status, s.created_at, s.updated_at
 		FROM spaces s
 		JOIN communities c ON c.id = s.community_id
-		WHERE s.status = 'active'
+		WHERE s.status = 'active' AND c.status = 'active'
 	`
 	var args []interface{}
 	idx := 1
@@ -49,7 +49,7 @@ func (r *SpaceRepository) ListSpaces(ctx context.Context, communityID *uuid.UUID
 	}
 	defer rows.Close()
 
-	var spaces []models.Space
+	spaces := []models.Space{}
 	for rows.Next() {
 		var s models.Space
 		if err := rows.Scan(

@@ -91,7 +91,7 @@ func (r *EventRepository) ListPublicEvents(
 	}
 	defer rows.Close()
 
-	var events []models.Event
+	events := []models.Event{}
 	for rows.Next() {
 		var e models.Event
 		var prevJSON []byte
@@ -176,7 +176,7 @@ func (r *EventRepository) ListAdminEvents(
 	}
 	defer rows.Close()
 
-	var events []models.Event
+	events := []models.Event{}
 	for rows.Next() {
 		var e models.Event
 		var prevJSON []byte

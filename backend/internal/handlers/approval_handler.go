@@ -29,7 +29,7 @@ func NewApprovalHandler(approvalRepo *repository.ApprovalRepository, auditLogger
 func (h *ApprovalHandler) ListPendingApprovals(c *gin.Context) {
 	events, err := h.approvalRepo.ListPendingApprovals(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, events)
@@ -55,7 +55,7 @@ func (h *ApprovalHandler) ProcessApproval(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.approvalRepo.ProcessApproval(ctx, eventID, claims.UserID, req.Decision, req.Notes); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao processar aprovação: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao processar aprovação"})
 		return
 	}
 
@@ -96,7 +96,7 @@ func (h *ApprovalHandler) GetApprovalHistory(c *gin.Context) {
 
 	history, err := h.approvalRepo.GetApprovalHistory(c.Request.Context(), eventID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, history)

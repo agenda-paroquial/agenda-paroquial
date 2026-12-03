@@ -64,7 +64,7 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 
 	token, err := h.tokenService.GenerateToken(user)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao gerar token: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao gerar token"})
 		return
 	}
 

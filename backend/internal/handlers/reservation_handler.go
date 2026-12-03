@@ -54,7 +54,7 @@ func (h *ReservationHandler) ListReservations(c *gin.Context) {
 
 	list, err := h.reservationRepo.ListReservations(c.Request.Context(), spaceID, status, startDate, endDate)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, list)
@@ -122,7 +122,7 @@ func (h *ReservationHandler) CancelReservation(c *gin.Context) {
 	ctx := c.Request.Context()
 	promotedWaitlist, err := h.reservationRepo.CancelReservation(ctx, id, 24)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao cancelar reserva: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao cancelar reserva"})
 		return
 	}
 

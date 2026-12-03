@@ -14,7 +14,7 @@ RUN go mod download
 COPY . .
 
 # Build static binary
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o /agenda-server ./cmd/server
 
 # Final Runtime Stage
 FROM alpine:3.19
@@ -24,7 +24,7 @@ WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata
 ENV TZ=America/Sao_Paulo
 
-COPY --from=builder /app/server /app/server
+COPY --from=builder /agenda-server /app/server
 COPY --from=builder /app/migrations /app/migrations
 
 # Create uploads directory

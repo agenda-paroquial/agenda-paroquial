@@ -75,7 +75,7 @@ func (r *WaitlistRepository) ListWaitlist(ctx context.Context, spaceID *uuid.UUI
 	}
 	defer rows.Close()
 
-	var list []models.SpaceWaitlist
+	list := []models.SpaceWaitlist{}
 	for rows.Next() {
 		var w models.SpaceWaitlist
 		if err := rows.Scan(

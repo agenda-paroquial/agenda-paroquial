@@ -42,7 +42,7 @@ func (r *PastoralRepository) ListPastorals(ctx context.Context, onlyActive bool)
 	}
 	defer rows.Close()
 
-	var list []models.Pastoral
+	list := []models.Pastoral{}
 	for rows.Next() {
 		var p models.Pastoral
 		if err := rows.Scan(
@@ -230,7 +230,7 @@ func (r *PastoralRepository) ListMembers(ctx context.Context, pastoralID uuid.UU
 	}
 	defer rows.Close()
 
-	var members []models.PastoralMember
+	members := []models.PastoralMember{}
 	for rows.Next() {
 		var m models.PastoralMember
 		if err := rows.Scan(

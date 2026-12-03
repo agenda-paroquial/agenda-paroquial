@@ -27,7 +27,7 @@ func (r *SettingsRepository) GetAllSettings(ctx context.Context) ([]models.Syste
 	}
 	defer rows.Close()
 
-	var list []models.SystemSetting
+	list := []models.SystemSetting{}
 	for rows.Next() {
 		var s models.SystemSetting
 		var rawVal []byte

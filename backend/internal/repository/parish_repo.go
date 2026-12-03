@@ -86,7 +86,7 @@ func (r *ParishRepository) ListCommunities(ctx context.Context, onlyActive bool)
 	}
 	defer rows.Close()
 
-	var list []models.Community
+	list := []models.Community{}
 	for rows.Next() {
 		var c models.Community
 		if err := rows.Scan(

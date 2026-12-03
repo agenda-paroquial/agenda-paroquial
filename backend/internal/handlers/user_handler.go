@@ -29,7 +29,7 @@ func NewUserHandler(userRepo *repository.UserRepository, auditLogger *audit.Logg
 func (h *UserHandler) ListUsers(c *gin.Context) {
 	users, err := h.userRepo.ListUsers(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, users)

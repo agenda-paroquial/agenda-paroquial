@@ -252,7 +252,7 @@ func (r *ReservationRepository) ListReservations(
 	}
 	defer rows.Close()
 
-	var list []models.SpaceReservation
+	list := []models.SpaceReservation{}
 	for rows.Next() {
 		var res models.SpaceReservation
 		if err := rows.Scan(

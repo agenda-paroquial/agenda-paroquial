@@ -44,7 +44,7 @@ func (r *ApprovalRepository) ListPendingApprovals(ctx context.Context) ([]models
 	}
 	defer rows.Close()
 
-	var events []models.Event
+	events := []models.Event{}
 	for rows.Next() {
 		var e models.Event
 		var prevJSON []byte
@@ -167,7 +167,7 @@ func (r *ApprovalRepository) GetApprovalHistory(ctx context.Context, eventID uui
 	}
 	defer rows.Close()
 
-	var list []models.EventApproval
+	list := []models.EventApproval{}
 	for rows.Next() {
 		var a models.EventApproval
 		if err := rows.Scan(

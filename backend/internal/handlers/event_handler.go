@@ -69,7 +69,7 @@ func (h *EventHandler) ListPublicEvents(c *gin.Context) {
 
 	events, err := h.eventRepo.ListPublicEvents(c.Request.Context(), commID, pastID, typeID, search, startDate, endDate)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, events)
@@ -105,7 +105,7 @@ func (h *EventHandler) ListAdminEvents(c *gin.Context) {
 
 	events, err := h.eventRepo.ListAdminEvents(c.Request.Context(), status, commID, pastID, startDate, endDate)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, events)
@@ -120,7 +120,7 @@ func (h *EventHandler) GetEventByID(c *gin.Context) {
 	}
 	event, err := h.eventRepo.GetEventByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	if !publiclyVisible(event) {
@@ -157,7 +157,7 @@ func (h *EventHandler) CreateEvent(c *gin.Context) {
 	ctx := c.Request.Context()
 
 	if err := h.eventRepo.CreateEvent(ctx, &event); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar evento: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar evento"})
 		return
 	}
 
@@ -201,7 +201,7 @@ func (h *EventHandler) UpdateEvent(c *gin.Context) {
 	old, _ := h.eventRepo.GetEventByID(ctx, id)
 
 	if err := h.eventRepo.UpdateEvent(ctx, &event); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar evento: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar evento"})
 		return
 	}
 
@@ -233,7 +233,7 @@ func (h *EventHandler) DuplicateForNextYear(c *gin.Context) {
 	ctx := c.Request.Context()
 	newEvent, err := h.eventRepo.DuplicateForNextYear(ctx, id, claims.UserID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao duplicar evento: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao duplicar evento"})
 		return
 	}
 

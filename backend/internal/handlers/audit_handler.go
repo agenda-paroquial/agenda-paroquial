@@ -47,7 +47,7 @@ func (h *AuditHandler) ListAuditLogs(c *gin.Context) {
 
 	logs, total, err := h.auditRepo.ListLogs(c.Request.Context(), userID, entityName, action, startDate, endDate, limit, offset)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 

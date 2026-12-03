@@ -26,11 +26,15 @@ func NewPastoralHandler(pastoralRepo *repository.PastoralRepository, auditLogger
 
 // ListPastorals returns all pastorals
 func (h *PastoralHandler) ListPastorals(c *gin.Context) {
-	onlyActive := c.Query("all") != "true"
+	onlyActive := true
 	list, err := h.pastoralRepo.ListPastorals(c.Request.Context(), onlyActive)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
+	}
+	for i := range list {
+		list[i].CoordinatorPersonID = nil
+		list[i].SubstitutePersonID = nil
 	}
 	c.JSON(http.StatusOK, list)
 }
@@ -44,13 +48,15 @@ func (h *PastoralHandler) GetPastoral(c *gin.Context) {
 	}
 	p, err := h.pastoralRepo.GetPastoralByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
-	if p == nil {
+	if p == nil || p.Status != "active" {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Pastoral não encontrada"})
 		return
 	}
+	p.CoordinatorPersonID = nil
+	p.SubstitutePersonID = nil
 	c.JSON(http.StatusOK, p)
 }
 
@@ -66,7 +72,7 @@ func (h *PastoralHandler) CreatePastoral(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.pastoralRepo.CreatePastoral(ctx, &p); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar pastoral: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar pastoral"})
 		return
 	}
 
@@ -105,7 +111,7 @@ func (h *PastoralHandler) UpdatePastoral(c *gin.Context) {
 	old, _ := h.pastoralRepo.GetPastoralByID(ctx, id)
 
 	if err := h.pastoralRepo.UpdatePastoral(ctx, &p); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar pastoral: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar pastoral"})
 		return
 	}
 
@@ -150,7 +156,7 @@ func (h *PastoralHandler) AddMember(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.pastoralRepo.AddMember(ctx, pastoralID, req.PersonID, req.Role, req.Notes); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao vincular membro: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao vincular membro"})
 		return
 	}
 
@@ -184,7 +190,7 @@ func (h *PastoralHandler) RemoveMember(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.pastoralRepo.RemoveMember(ctx, pastoralID, personID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao registrar saída de participante: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao registrar saída de participante"})
 		return
 	}
 
@@ -211,7 +217,7 @@ func (h *PastoralHandler) ListMembers(c *gin.Context) {
 	}
 	members, err := h.pastoralRepo.ListMembers(c.Request.Context(), pastoralID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, members)
@@ -221,7 +227,7 @@ func (h *PastoralHandler) ListMembers(c *gin.Context) {
 func (h *PastoralHandler) GetReports(c *gin.Context) {
 	report, err := h.pastoralRepo.GetReportSummary(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, report)

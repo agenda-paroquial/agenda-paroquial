@@ -35,7 +35,7 @@ func (r *EventTypeRepository) ListEventTypes(ctx context.Context, onlyActive boo
 	}
 	defer rows.Close()
 
-	var types []models.EventType
+	types := []models.EventType{}
 	for rows.Next() {
 		var t models.EventType
 		if err := rows.Scan(

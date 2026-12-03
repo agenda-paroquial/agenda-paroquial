@@ -47,7 +47,7 @@ func (r *SocialRepository) ListAccounts(ctx context.Context, entityType string, 
 	}
 	defer rows.Close()
 
-	var list []models.SocialAccount
+	list := []models.SocialAccount{}
 	for rows.Next() {
 		var a models.SocialAccount
 		if err := rows.Scan(
@@ -117,7 +117,7 @@ func (r *SocialRepository) ListEventPublications(ctx context.Context, eventID uu
 	}
 	defer rows.Close()
 
-	var list []models.SocialPublication
+	list := []models.SocialPublication{}
 	for rows.Next() {
 		var p models.SocialPublication
 		if err := rows.Scan(

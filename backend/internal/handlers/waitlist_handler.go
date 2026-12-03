@@ -39,7 +39,7 @@ func (h *WaitlistHandler) AddToWaitlist(c *gin.Context) {
 	ctx := c.Request.Context()
 
 	if err := h.waitlistRepo.AddToWaitlist(ctx, &w); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao ingressar na fila: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao ingressar na fila"})
 		return
 	}
 
@@ -74,7 +74,7 @@ func (h *WaitlistHandler) ListWaitlist(c *gin.Context) {
 
 	list, err := h.waitlistRepo.ListWaitlist(c.Request.Context(), spaceID, userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, list)

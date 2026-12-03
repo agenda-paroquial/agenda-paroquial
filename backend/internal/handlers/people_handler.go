@@ -29,7 +29,7 @@ func (h *PeopleHandler) SearchPeople(c *gin.Context) {
 	nameQuery := c.Query("q")
 	people, err := h.peopleRepo.SearchPeople(c.Request.Context(), nameQuery, 30)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, people)
@@ -44,7 +44,7 @@ func (h *PeopleHandler) GetPerson(c *gin.Context) {
 	}
 	person, err := h.peopleRepo.GetPersonByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	if person == nil {
@@ -71,7 +71,7 @@ func (h *PeopleHandler) CreatePerson(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.peopleRepo.CreatePerson(ctx, &p); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao cadastrar pessoa: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao cadastrar pessoa"})
 		return
 	}
 
@@ -110,7 +110,7 @@ func (h *PeopleHandler) UpdatePerson(c *gin.Context) {
 	old, _ := h.peopleRepo.GetPersonByID(ctx, id)
 
 	if err := h.peopleRepo.UpdatePerson(ctx, &p); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar dados: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar dados"})
 		return
 	}
 
@@ -139,7 +139,7 @@ func (h *PeopleHandler) GetPastoralHistory(c *gin.Context) {
 	}
 	history, err := h.peopleRepo.ListPersonPastoralHistory(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, history)

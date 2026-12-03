@@ -29,7 +29,7 @@ func (h *EventTypeHandler) ListEventTypes(c *gin.Context) {
 	onlyActive := c.Query("all") != "true"
 	types, err := h.eventTypeRepo.ListEventTypes(c.Request.Context(), onlyActive)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, types)
@@ -55,7 +55,7 @@ func (h *EventTypeHandler) UpdateEventType(c *gin.Context) {
 	old, _ := h.eventTypeRepo.GetEventTypeByID(ctx, id)
 
 	if err := h.eventTypeRepo.UpdateEventType(ctx, &t); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar tipo de evento: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar tipo de evento"})
 		return
 	}
 

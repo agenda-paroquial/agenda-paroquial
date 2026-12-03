@@ -28,7 +28,7 @@ func NewSettingsHandler(settingsRepo *repository.SettingsRepository, auditLogger
 func (h *SettingsHandler) GetAllSettings(c *gin.Context) {
 	settings, err := h.settingsRepo.GetAllSettings(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, settings)
@@ -49,7 +49,7 @@ func (h *SettingsHandler) UpdateSetting(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.settingsRepo.UpdateSetting(ctx, key, req.Value, claims.UserID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar configuração: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar configuração"})
 		return
 	}
 

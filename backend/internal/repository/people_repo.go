@@ -37,7 +37,7 @@ func (r *PeopleRepository) SearchPeople(ctx context.Context, nameQuery string, l
 	}
 	defer rows.Close()
 
-	var people []models.Person
+	people := []models.Person{}
 	for rows.Next() {
 		var p models.Person
 		if err := rows.Scan(
@@ -124,7 +124,7 @@ func (r *PeopleRepository) ListPersonPastoralHistory(ctx context.Context, person
 	}
 	defer rows.Close()
 
-	var history []models.PastoralMember
+	history := []models.PastoralMember{}
 	for rows.Next() {
 		var m models.PastoralMember
 		var pName string

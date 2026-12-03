@@ -36,7 +36,7 @@ func (h *SpaceHandler) ListSpaces(c *gin.Context) {
 
 	spaces, err := h.spaceRepo.ListSpaces(c.Request.Context(), commID, onlyReservable)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, spaces)
@@ -51,7 +51,7 @@ func (h *SpaceHandler) GetSpace(c *gin.Context) {
 	}
 	space, err := h.spaceRepo.GetSpaceByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	if space == nil {
@@ -73,7 +73,7 @@ func (h *SpaceHandler) CreateSpace(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.spaceRepo.CreateSpace(ctx, &s); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar espaço: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar espaço"})
 		return
 	}
 
@@ -112,7 +112,7 @@ func (h *SpaceHandler) UpdateSpace(c *gin.Context) {
 	old, _ := h.spaceRepo.GetSpaceByID(ctx, id)
 
 	if err := h.spaceRepo.UpdateSpace(ctx, &s); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar espaço: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar espaço"})
 		return
 	}
 

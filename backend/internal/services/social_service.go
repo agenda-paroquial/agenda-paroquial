@@ -109,11 +109,11 @@ func (s *SocialService) callMetaGraphAPI(
 	message string,
 	imageURL string,
 ) (postID, postURL string, err error) {
-	// If access token is empty or placeholder, simulate success with official API schema structure
 	if account.AccessToken == "" || account.AccessToken == "mock_token" {
-		simulatedID := fmt.Sprintf("meta_%s_%d", account.Platform, time.Now().Unix())
-		simulatedURL := fmt.Sprintf("https://www.%s.com/p/%s", account.Platform, simulatedID)
-		return simulatedID, simulatedURL, nil
+		return "", "", errors.New("credencial da Meta indisponível")
+	}
+	if account.Platform != "facebook" {
+		return "", "", errors.New("publicação do Instagram exige o fluxo de criação e publicação de mídia")
 	}
 
 	// Production call to Meta Graph API v19.0
@@ -127,14 +127,7 @@ func (s *SocialService) callMetaGraphAPI(
 			payload["link"] = imageURL
 		}
 		payload["access_token"] = account.AccessToken
-	} else if account.Platform == "instagram" {
-		// Instagram Graph API requires container creation and media publish
-		endpoint = fmt.Sprintf("https://graph.facebook.com/v19.0/%s/media", account.PageIDOrIGID)
-		payload["caption"] = message
-		if imageURL != "" {
-			payload["image_url"] = imageURL
-		}
-		payload["access_token"] = account.AccessToken
+
 	}
 
 	bodyBytes, _ := json.Marshal(payload)
@@ -150,15 +143,17 @@ func (s *SocialService) callMetaGraphAPI(
 	}
 	defer resp.Body.Close()
 
-	respBody, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode >= 400 {
-		return "", "", fmt.Errorf("erro retornado pela Meta API (%d): %s", resp.StatusCode, string(respBody))
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", "", fmt.Errorf("erro retornado pela Meta API (%d)", resp.StatusCode)
 	}
 
 	var resData struct {
 		ID string `json:"id"`
 	}
-	_ = json.Unmarshal(respBody, &resData)
+	if json.Unmarshal(respBody, &resData) != nil || resData.ID == "" {
+		return "", "", errors.New("resposta inválida da Meta API")
+	}
 
 	postURL = fmt.Sprintf("https://www.%s.com/p/%s", account.Platform, resData.ID)
 	return resData.ID, postURL, nil

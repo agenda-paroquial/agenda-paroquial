@@ -28,10 +28,10 @@ func NewParishHandler(parishRepo *repository.ParishRepository, auditLogger *audi
 func (h *ParishHandler) GetParish(c *gin.Context) {
 	p, err := h.parishRepo.GetParish(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
-	if p == nil {
+	if p == nil || !p.IsActive {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Paróquia não configurada"})
 		return
 	}
@@ -52,7 +52,7 @@ func (h *ParishHandler) UpdateParish(c *gin.Context) {
 	old, _ := h.parishRepo.GetParish(ctx)
 
 	if err := h.parishRepo.UpdateParish(ctx, &p); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar dados da paróquia: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar dados da paróquia"})
 		return
 	}
 
@@ -74,10 +74,10 @@ func (h *ParishHandler) UpdateParish(c *gin.Context) {
 
 // ListCommunities returns all communities
 func (h *ParishHandler) ListCommunities(c *gin.Context) {
-	onlyActive := c.Query("all") != "true"
+	onlyActive := true
 	list, err := h.parishRepo.ListCommunities(c.Request.Context(), onlyActive)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, list)
@@ -92,10 +92,10 @@ func (h *ParishHandler) GetCommunity(c *gin.Context) {
 	}
 	comm, err := h.parishRepo.GetCommunityByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
-	if comm == nil {
+	if comm == nil || comm.Status != "active" {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Comunidade não encontrada"})
 		return
 	}
@@ -114,7 +114,7 @@ func (h *ParishHandler) CreateCommunity(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.parishRepo.CreateCommunity(ctx, &comm); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar comunidade: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao criar comunidade"})
 		return
 	}
 
@@ -153,7 +153,7 @@ func (h *ParishHandler) UpdateCommunity(c *gin.Context) {
 	old, _ := h.parishRepo.GetCommunityByID(ctx, id)
 
 	if err := h.parishRepo.UpdateCommunity(ctx, &comm); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar comunidade: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao atualizar comunidade"})
 		return
 	}
 

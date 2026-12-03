@@ -44,7 +44,7 @@ func (h *SocialHandler) ListAccounts(c *gin.Context) {
 
 	accounts, err := h.socialRepo.ListAccounts(c.Request.Context(), entityType, entityID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, accounts)
@@ -62,7 +62,7 @@ func (h *SocialHandler) CreateAccount(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	if err := h.socialRepo.CreateAccount(ctx, &a); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao vincular rede social: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao vincular rede social"})
 		return
 	}
 
@@ -95,6 +95,10 @@ func (h *SocialHandler) PublishEvent(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	pub, err := h.socialService.PublishEvent(ctx, req.EventID, req.SocialAccountID, claims.UserID)
+	if pub == nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Não foi possível publicar o evento"})
+		return
+	}
 
 	_ = h.auditLogger.Log(ctx, nil, &models.AuditLog{
 		UserID:     &claims.UserID,
@@ -109,7 +113,7 @@ func (h *SocialHandler) PublishEvent(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusBadGateway, gin.H{
-			"error":       "Erro ao publicar na rede social: " + err.Error(),
+			"error":       "Não foi possível publicar o evento",
 			"publication": pub,
 		})
 		return
@@ -131,7 +135,7 @@ func (h *SocialHandler) ListPublications(c *gin.Context) {
 
 	pubs, err := h.socialRepo.ListEventPublications(c.Request.Context(), eventID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Não foi possível concluir a operação"})
 		return
 	}
 	c.JSON(http.StatusOK, pubs)

@@ -91,7 +91,7 @@ func (r *AuditRepository) ListLogs(
 	}
 	defer rows.Close()
 
-	var logs []models.AuditLog
+	logs := []models.AuditLog{}
 	for rows.Next() {
 		var l models.AuditLog
 		var oldRaw, newRaw []byte
