@@ -75,7 +75,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-8">
       <section>
-        <p className="mb-2 text-sm font-medium text-slate-600">{parish?.name || 'Paróquia São José Operário'}</p>
+        <p className="mb-2 text-sm font-medium text-slate-600">{parish?.name || 'Agenda da comunidade'}</p>
         <h1 className="text-4xl font-extrabold tracking-tight text-slate-950">Agenda paroquial</h1>
       </section>
 
