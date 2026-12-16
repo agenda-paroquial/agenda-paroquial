@@ -14,7 +14,11 @@ import {
   DashboardMetrics,
 } from '../types';
 
-const API_BASE = '/api/v1';
+// Vercel Hobby frontend-only deployment: configure VITE_API_BASE_URL with the
+// public origin of the separately hosted API. Locally, the empty value keeps
+// the existing /api/v1 path and the Vite proxy in vite.config.ts.
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_BASE = `${API_ORIGIN}/api/v1`;
 let sessionToken: string | null = null;
 export function setSessionToken(token: string | null) { sessionToken = token; }
 
@@ -223,4 +227,3 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 };
-
