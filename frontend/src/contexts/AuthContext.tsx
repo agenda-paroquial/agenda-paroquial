@@ -19,43 +19,32 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    localStorage.removeItem('parish_token');
-    async function loadUser() {
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const u = await api.getMe();
-        setUser(u);
-      } catch (err) {
-        console.error('Sessão expirada:', err);
-        setSessionToken(null);
-        setToken(null);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadUser();
+    setSessionToken(token);
   }, [token]);
 
   const loginPassword = async (email: string, password: string) => {
     setLoading(true);
     try {
-      const res = await api.loginPassword(email, password);
-      setSessionToken(res.token);
-      setToken(res.token);
-      setUser(res.user);
-    } finally { setLoading(false); }
+      const response = await api.loginPassword(email, password);
+      setSessionToken(response.token);
+      setToken(response.token);
+      setUser(response.user);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = async () => {
-    try { await api.logout(); }
-    finally { setSessionToken(null); setToken(null); setUser(null); }
+    try {
+      await api.logout();
+    } finally {
+      setSessionToken(null);
+      setToken(null);
+      setUser(null);
+    }
   };
 
   const isAdmin = user?.role === 'admin';
@@ -64,19 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const canManageEvents = isAdmin || isCoordinator || isSubstitute;
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        loading,
-        loginPassword,
-        logout,
-        isAdmin,
-        isCoordinator,
-        isSubstitute,
-        canManageEvents,
-      }}
-    >
+    <AuthContext.Provider value={{ user, token, loading, loginPassword, logout, isAdmin, isCoordinator, isSubstitute, canManageEvents }}>
       {children}
     </AuthContext.Provider>
   );
@@ -84,9 +61,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth deve ser utilizado dentro de AuthProvider');
-  }
+  if (!context) throw new Error('useAuth deve ser utilizado dentro de AuthProvider');
   return context;
 };
-
