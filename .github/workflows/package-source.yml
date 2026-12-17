@@ -1,0 +1,26 @@
+name: Package source handoff
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Create clean source archive
+        run: |
+          zip -r "$RUNNER_TEMP/Agenda_Paroquial_Entrega.zip" . \
+            -x '.git/*' '*/node_modules/*' '*/dist/*' '*/build/*' \
+               '*/.env' '*/.env.local' '*/.env.production' \
+               '*/coverage/*' '*.log'
+          mkdir -p package
+          cp "$RUNNER_TEMP/Agenda_Paroquial_Entrega.zip" package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agenda_Paroquial_Entrega
+          path: package/Agenda_Paroquial_Entrega.zip
+          if-no-files-found: error
+          retention-days: 7
